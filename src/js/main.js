@@ -125,17 +125,144 @@ function saveBudget() {
   }
 }
 
-/*
+// ==========================================
+// 1. GENERATE A UNIQUE ID
+// ==========================================
 
-  3. BUILD THE EXPENSE FUNCTIONS
-     - Create a function that generates a unique ID.
-     - Create a function that adds an expense.
-     - Create a function that updates an existing expense by ID.
-     - Create a function that deletes an expense by ID.
-     - Create a function that returns expenses for a selected month.
-     - Create a function that formats amounts as KES currency.
-     - Validate title, amount, category, and date before saving.
+function generateExpenseId() {
+  return crypto.randomUUID();
+}
 
+// ==========================================
+// 2. VALIDATE EXPENSE DATA
+// ==========================================
+
+function validateExpense(expense) {
+  const { title, amount, category, date } = expense;
+
+  if (typeof title !== "string" || title.trim() === "") {
+    throw new Error("Expense title is required.");
+  }
+
+  if (
+    amount === "" ||
+    !Number.isFinite(Number(amount)) ||
+    Number(amount) <= 0
+  ) {
+    throw new Error("Enter a valid expense amount.");
+  }
+
+  if (typeof category !== "string" || category.trim() === "") {
+    throw new Error("Select an expense category.");
+  }
+
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("Enter a valid expense date.");
+  }
+
+  const parsedDate = new Date(`${date}T00:00:00`);
+
+  if (
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error("Enter a valid calendar date.");
+  }
+
+  return true;
+}
+
+// ==========================================
+// 3. ADD AN EXPENSE
+// ==========================================
+
+function addExpense(expenseData) {
+  validateExpense(expenseData);
+
+  const newExpense = {
+    id: generateExpenseId(),
+    title: expenseData.title.trim(),
+    amount: Number(expenseData.amount),
+    category: expenseData.category.trim(),
+    date: expenseData.date,
+    notes: expenseData.notes?.trim() || "",
+  };
+
+  expenses.push(newExpense);
+
+  saveExpenses();
+
+  return newExpense;
+}
+
+// ==========================================
+// 4. UPDATE AN EXISTING EXPENSE
+// ==========================================
+
+function updateExpense(id, updatedData) {
+  const expenseIndex = expenses.findIndex((expense) => expense.id === id);
+
+  if (expenseIndex === -1) {
+    throw new Error("Expense not found.");
+  }
+
+  const updatedExpense = {
+    ...expenses[expenseIndex],
+    ...updatedData,
+  };
+
+  validateExpense(updatedExpense);
+
+  updatedExpense.title = updatedExpense.title.trim();
+  updatedExpense.amount = Number(updatedExpense.amount);
+  updatedExpense.category = updatedExpense.category.trim();
+  updatedExpense.notes = updatedExpense.notes?.trim() || "";
+
+  expenses[expenseIndex] = updatedExpense;
+
+  saveExpenses();
+
+  return updatedExpense;
+}
+
+// ==========================================
+// 5. DELETE AN EXPENSE
+// ==========================================
+
+function deleteExpense(id) {
+  const expenseIndex = expenses.findIndex((expense) => expense.id === id);
+
+  if (expenseIndex === -1) {
+    throw new Error("Expense not found.");
+  }
+
+  const deletedExpense = expenses.splice(expenseIndex, 1)[0];
+
+  saveExpenses();
+
+  return deletedExpense;
+}
+
+// ==========================================
+// 6. GET EXPENSES FOR A SELECTED MONTH
+// ==========================================
+
+function getExpensesForMonth(month) {
+  return expenses.filter((expense) => expense.date.startsWith(month));
+}
+
+// ==========================================
+// 7. FORMAT AMOUNTS AS KES
+// ==========================================
+
+function formatCurrency(amount) {
+  return new Intl.NumberFormat("en-KE", {
+    style: "currency",
+    currency: "KES",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+} /*
   4. RENDER THE DOM
      - Create a renderExpenses() function.
      - Render each expense as a table row inside #expense-table-body.
