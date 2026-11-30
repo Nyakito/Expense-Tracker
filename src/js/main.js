@@ -6,7 +6,7 @@
    - State and Local Storage
    - Expense CRUD and validation
    - Search, category, month and sort filters
-   - Dashboard, category chart and budget rendering
+   - Dashboard, spending line graph, budget pie chart and budget rendering
    - Modals, navigation and event listeners
    ========================================================================== */
 
@@ -41,53 +41,7 @@ const VIEW_TITLES = {
   budget: "Budget",
 };
 
-const SAMPLE_EXPENSES = [
-  {
-    id: "sample-1",
-    title: "Weekly groceries",
-    amount: 2500,
-    category: "Food",
-    date: "2026-11-25",
-    notes: "Shopping at the supermarket",
-    createdAt: 1,
-  },
-  {
-    id: "sample-2",
-    title: "Bus fare",
-    amount: 300,
-    category: "Transport",
-    date: "2026-11-26",
-    notes: "Daily commute",
-    createdAt: 2,
-  },
-  {
-    id: "sample-3",
-    title: "Electricity tokens",
-    amount: 1500,
-    category: "Bills",
-    date: "2026-11-27",
-    notes: "Monthly electricity",
-    createdAt: 3,
-  },
-  {
-    id: "sample-4",
-    title: "Rent",
-    amount: 12000,
-    category: "Housing",
-    date: "2026-11-28",
-    notes: "Monthly rent payment",
-    createdAt: 4,
-  },
-  {
-    id: "sample-5",
-    title: "Office supplies",
-    amount: 800,
-    category: "Work",
-    date: "2026-11-29",
-    notes: "Shop supplies",
-    createdAt: 5,
-  },
-];
+const SAMPLE_EXPENSES = [];
 
 function currentMonthValue() {
   const now = new Date();
@@ -104,9 +58,15 @@ function isValidDate(value) {
     return false;
   }
 
-  const date = new Date(`${value}T00:00:00`);
+  // Compare the parts rather than toISOString(), which converts to UTC and
+  // makes every date look invalid in time zones ahead of UTC (e.g. Kenya).
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+
   return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
   );
 }
 
@@ -279,6 +239,18 @@ const budgetCategoryChartEl = document.querySelector("#budget-category-chart");
 // Modals and modal controls
 const expenseModal = document.querySelector("#expense-modal");
 const budgetModal = document.querySelector("#budget-modal");
+const transactionDetailModal = document.querySelector(
+  "#transaction-detail-modal",
+);
+const detailTitleEl = document.querySelector("#detail-title");
+const detailAmountEl = document.querySelector("#detail-amount");
+const detailCategoryEl = document.querySelector("#detail-category");
+const detailDateEl = document.querySelector("#detail-date");
+const detailNotesEl = document.querySelector("#detail-notes");
+const detailIdEl = document.querySelector("#detail-id");
+const detailEditButton = document.querySelector("#detail-edit-button");
+const detailDeleteButton = document.querySelector("#detail-delete-button");
+let activeDetailExpenseId = null;
 const openExpenseModalButton = document.querySelector("#open-expense-modal");
 const closeModalButtons = document.querySelectorAll("[data-close-modal]");
 
@@ -505,7 +477,7 @@ function buildEmptyRow() {
 
   const row = createElement("tr", "empty-row");
   const cell = createElement("td");
-  cell.colSpan = 5;
+  cell.colSpan = 3;
 
   const empty = createElement("div", "empty-state");
   empty.append(
@@ -516,33 +488,18 @@ function buildEmptyRow() {
 
   cell.append(empty);
   row.append(cell);
-
   return row;
 }
 
 function buildExpenseRow(expense) {
-  const row = createElement("tr");
+  const row = createElement("tr", "transaction-row");
   row.dataset.id = expense.id;
+  row.tabIndex = 0;
+  row.setAttribute("role", "button");
+  row.setAttribute("aria-label", `View transaction: ${expense.title}`);
 
   const titleCell = createElement("td", "transaction-cell");
   titleCell.append(createElement("strong", "transaction-title", expense.title));
-
-  if (expense.notes) {
-    titleCell.append(createElement("span", "transaction-note", expense.notes));
-  }
-
-  const categoryCell = createElement("td");
-  const categoryClass = expense.category
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "");
-
-  categoryCell.append(
-    createElement(
-      "span",
-      `category-pill category-${categoryClass}`,
-      expense.category,
-    ),
-  );
 
   const dateCell = createElement("td", "date-cell", formatDate(expense.date));
   const amountCell = createElement(
@@ -551,27 +508,7 @@ function buildExpenseRow(expense) {
     formatMoney(expense.amount),
   );
 
-  const actionsCell = createElement("td", "actions-cell");
-
-  const editButton = createElement("button", "table-action", "Edit");
-  editButton.type = "button";
-  editButton.dataset.action = "edit";
-  editButton.dataset.id = expense.id;
-  editButton.setAttribute("aria-label", `Edit ${expense.title}`);
-
-  const deleteButton = createElement(
-    "button",
-    "table-action table-action-danger",
-    "Delete",
-  );
-  deleteButton.type = "button";
-  deleteButton.dataset.action = "delete";
-  deleteButton.dataset.id = expense.id;
-  deleteButton.setAttribute("aria-label", `Delete ${expense.title}`);
-
-  actionsCell.append(editButton, deleteButton);
-  row.append(titleCell, categoryCell, dateCell, amountCell, actionsCell);
-
+  row.append(titleCell, dateCell, amountCell);
   return row;
 }
 
@@ -603,24 +540,28 @@ function renderExpenses() {
         "",
         "No recent transactions for this month.",
       );
-      cell.colSpan = 4;
+      cell.colSpan = 3;
       row.append(cell);
       recentExpenseTableBody.append(row);
     } else {
       recent.forEach((expense) => {
         const row = createElement("tr");
+        row.className = "transaction-row";
+        row.dataset.id = expense.id;
+        row.tabIndex = 0;
+        row.setAttribute("role", "button");
+        row.setAttribute("aria-label", `View transaction: ${expense.title}`);
         const title = createElement("td", "transaction-cell");
         title.append(
           createElement("strong", "transaction-title", expense.title),
         );
-        const category = createElement("td", "", expense.category);
         const date = createElement("td", "date-cell", formatDate(expense.date));
         const amount = createElement(
           "td",
           "amount-cell",
           formatMoney(expense.amount),
         );
-        row.append(title, category, date, amount);
+        row.append(title, date, amount);
         recentExpenseTableBody.append(row);
       });
     }
@@ -654,6 +595,136 @@ function renderStats() {
   averageExpenseEl.textContent = formatMoney(average);
 }
 
+/* Category colours, shared by the legend and the pie chart. */
+const CATEGORY_COLORS = {
+  Food: "#2563eb",
+  Transport: "#06b6d4",
+  Housing: "#f95738",
+  Bills: "#f59e0b",
+  Shopping: "#8b5cf6",
+  Health: "#16a34a",
+  Work: "#ec4899",
+  Other: "#64748b",
+};
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs).forEach(([name, value]) =>
+    node.setAttribute(name, String(value)),
+  );
+  return node;
+}
+
+function getCategoryTotals() {
+  const totals = {};
+
+  getMonthExpenses().forEach((expense) => {
+    totals[expense.category] = (totals[expense.category] || 0) + expense.amount;
+  });
+
+  const total = Object.values(totals).reduce((sum, amount) => sum + amount, 0);
+  const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+
+  return { totals, total, sorted };
+}
+
+function buildCategoryLegend(sorted, total) {
+  const legend = createElement("div", "pie-legend");
+
+  sorted.forEach(([category, amount]) => {
+    const item = createElement("div", "legend-item");
+    item.dataset.category = category;
+
+    const dot = createElement("span", "legend-dot");
+    dot.style.background = CATEGORY_COLORS[category] || "#64748b";
+
+    item.append(
+      dot,
+      createElement("span", "legend-name", category),
+      createElement(
+        "span",
+        "legend-percent",
+        `${formatMoney(amount)} · ${Math.round((amount / total) * 100)}%`,
+      ),
+    );
+
+    legend.append(item);
+  });
+
+  return legend;
+}
+
+function formatCompact(value) {
+  if (value >= 1000) {
+    return `${Number((value / 1000).toFixed(1))}k`;
+  }
+  return String(Math.round(value));
+}
+
+// Rounds a raw step up to a tidy number (1, 2, 2.5, 5, 10 × a power of ten).
+function niceStep(raw) {
+  const magnitude = Math.pow(10, Math.floor(Math.log10(raw)));
+  const fraction = raw / magnitude;
+  const nice = [1, 2, 2.5, 5, 10].find((n) => fraction <= n);
+  return nice * magnitude;
+}
+
+// Smooth curve that never overshoots (monotone cubic interpolation).
+function smoothPath(points) {
+  const n = points.length;
+  if (n === 1) return `M${points[0].x},${points[0].y}`;
+
+  const dx = [];
+  const slope = [];
+
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = points[i + 1].x - points[i].x;
+    slope[i] = (points[i + 1].y - points[i].y) / dx[i];
+  }
+
+  const tangent = new Array(n);
+  tangent[0] = slope[0];
+  tangent[n - 1] = slope[n - 2];
+
+  for (let i = 1; i < n - 1; i++) {
+    tangent[i] =
+      slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
+  }
+
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) {
+      tangent[i] = 0;
+      tangent[i + 1] = 0;
+      continue;
+    }
+
+    const a = tangent[i] / slope[i];
+    const b = tangent[i + 1] / slope[i];
+    const h = a * a + b * b;
+
+    if (h > 9) {
+      const tau = 3 / Math.sqrt(h);
+      tangent[i] = tau * a * slope[i];
+      tangent[i + 1] = tau * b * slope[i];
+    }
+  }
+
+  let path = `M${points[0].x},${points[0].y}`;
+
+  for (let i = 0; i < n - 1; i++) {
+    const third = dx[i] / 3;
+    path +=
+      ` C${points[i].x + third},${points[i].y + tangent[i] * third}` +
+      ` ${points[i + 1].x - third},${points[i + 1].y - tangent[i + 1] * third}` +
+      ` ${points[i + 1].x},${points[i + 1].y}`;
+  }
+
+  return path;
+}
+
+/* Overview: line graph of spending building up through the month. */
 function renderCategoryChart() {
   const monthExpenses = getMonthExpenses();
   categoryChartEl.replaceChildren();
@@ -663,48 +734,361 @@ function renderCategoryChart() {
       createElement(
         "div",
         "empty-state compact-empty",
-        "Category breakdown will appear here.",
+        "Your spending trend will appear here.",
       ),
     );
     return;
   }
 
-  const totals = {};
+  const { total, sorted } = getCategoryTotals();
 
+  // One point per day, with a running total.
+  const [year, month] = state.month.split("-").map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const dayOf = (expense) => Number(expense.date.slice(8, 10));
+  const daily = new Array(daysInMonth + 1).fill(0);
   monthExpenses.forEach((expense) => {
-    totals[expense.category] = (totals[expense.category] || 0) + expense.amount;
+    daily[dayOf(expense)] += expense.amount;
   });
 
-  const grandTotal = Object.values(totals).reduce(
-    (sum, amount) => sum + amount,
-    0,
+  const latestExpenseDay = Math.max(...monthExpenses.map(dayOf));
+  const reachedDay =
+    state.month === currentMonthValue() ? new Date().getDate() : daysInMonth;
+  const lastDay = Math.min(daysInMonth, Math.max(reachedDay, latestExpenseDay));
+
+  const days = [];
+  let running = 0;
+  for (let day = 1; day <= lastDay; day++) {
+    running += daily[day];
+    days.push({ day, spent: daily[day], cumulative: running });
+  }
+
+  // Chart geometry.
+  const W = 600;
+  const H = 250;
+  const M = { top: 16, right: 18, bottom: 30, left: 46 };
+  const plotW = W - M.left - M.right;
+  const plotH = H - M.top - M.bottom;
+  const xMax = Math.max(lastDay, 2);
+  const step = niceStep(total / 4);
+  const yMax = step * 4;
+  const xAt = (day) => M.left + ((day - 1) / (xMax - 1)) * plotW;
+  const yAt = (value) => M.top + plotH - (value / yMax) * plotH;
+  const baseY = yAt(0);
+
+  const svg = svgEl("svg", {
+    class: "trend-svg",
+    viewBox: `0 0 ${W} ${H}`,
+    role: "img",
+    "aria-label": `Spending through the month, ${formatMoney(total)} in total`,
+  });
+
+  const defs = svgEl("defs");
+  const gradient = svgEl("linearGradient", {
+    id: "trend-fill",
+    x1: 0,
+    y1: 0,
+    x2: 0,
+    y2: 1,
+  });
+  gradient.append(
+    svgEl("stop", {
+      offset: "0%",
+      style: "stop-color: var(--accent-blue); stop-opacity: 0.28",
+    }),
+    svgEl("stop", {
+      offset: "100%",
+      style: "stop-color: var(--accent-blue); stop-opacity: 0",
+    }),
+  );
+  defs.append(gradient);
+  svg.append(defs);
+
+  // Horizontal grid + amount labels.
+  for (let i = 0; i <= 4; i++) {
+    const value = step * i;
+    const y = yAt(value);
+    svg.append(
+      svgEl("line", {
+        class: i === 0 ? "trend-grid trend-baseline" : "trend-grid",
+        x1: M.left,
+        x2: W - M.right,
+        y1: y,
+        y2: y,
+      }),
+    );
+    const label = svgEl("text", {
+      class: "trend-axis",
+      x: M.left - 10,
+      y: y + 4,
+      "text-anchor": "end",
+    });
+    label.textContent = formatCompact(value);
+    svg.append(label);
+  }
+
+  // Day labels along the bottom.
+  const interval = Math.max(1, Math.ceil(lastDay / 7));
+  const ticks = [];
+  for (let day = 1; day <= lastDay; day += interval) ticks.push(day);
+  if (lastDay - ticks[ticks.length - 1] >= interval * 0.6) ticks.push(lastDay);
+
+  ticks.forEach((day) => {
+    const label = svgEl("text", {
+      class: "trend-axis",
+      x: xAt(day),
+      y: H - 8,
+      "text-anchor": "middle",
+    });
+    label.textContent = String(day);
+    svg.append(label);
+  });
+
+  // The line, the soft area under it and the dots.
+  const points = days.map((d) => ({ x: xAt(d.day), y: yAt(d.cumulative) }));
+  const linePath = smoothPath(points);
+
+  if (points.length > 1) {
+    const last = points[points.length - 1];
+    svg.append(
+      svgEl("path", {
+        class: "trend-area",
+        d: `${linePath} L${last.x},${baseY} L${points[0].x},${baseY} Z`,
+        fill: "url(#trend-fill)",
+      }),
+    );
+  }
+
+  svg.append(
+    svgEl("path", { class: "trend-line", d: linePath, pathLength: 1 }),
   );
 
-  const sortedCategories = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  days.forEach((d, index) => {
+    if (d.spent <= 0) return;
+    const dot = svgEl("circle", {
+      class: "trend-dot",
+      cx: points[index].x,
+      cy: points[index].y,
+      r: 4,
+    });
+    dot.style.animationDelay = `${0.35 + (index / days.length) * 0.75}s`;
+    svg.append(dot);
+  });
 
-  sortedCategories.forEach(([category, amount]) => {
-    const percentage = grandTotal > 0 ? (amount / grandTotal) * 100 : 0;
+  // Hover / touch cursor.
+  const cursor = svgEl("g", { class: "trend-cursor" });
+  cursor.append(
+    svgEl("line", { class: "trend-guide", x1: 0, x2: 0, y1: M.top, y2: baseY }),
+  );
+  const focus = svgEl("circle", { class: "trend-focus", cx: 0, cy: 0, r: 5.5 });
+  svg.append(cursor, focus);
 
-    const row = createElement("div", "category-row");
-    const meta = createElement("div", "category-meta");
+  const hitArea = svgEl("rect", {
+    class: "trend-hit",
+    x: M.left,
+    y: M.top,
+    width: plotW,
+    height: plotH,
+    fill: "transparent",
+  });
+  svg.append(hitArea);
 
-    meta.append(createElement("span", "category-name", category));
-    meta.append(
+  const wrap = createElement("div", "trend-wrap");
+  const tooltip = createElement("div", "trend-tooltip");
+  wrap.append(svg, tooltip);
+
+  function showDay(clientX) {
+    const rect = svg.getBoundingClientRect();
+    const px = (clientX - rect.left) * (W / rect.width);
+    const ratio = Math.min(1, Math.max(0, (px - M.left) / plotW));
+    const day = Math.min(lastDay, Math.round(ratio * (xMax - 1)) + 1);
+    const point = days[day - 1];
+    const x = xAt(day);
+    const y = yAt(point.cumulative);
+
+    // On first contact, jump straight to the day instead of sliding in from the corner.
+    const firstContact = !wrap.classList.contains("is-hovering");
+    const movers = [cursor, focus, tooltip];
+    if (firstContact)
+      movers.forEach((node) => (node.style.transition = "none"));
+
+    cursor.style.transform = `translate(${x}px, 0px)`;
+    focus.style.transform = `translate(${x}px, ${y}px)`;
+
+    const dateLabel = formatDate(
+      `${state.month}-${String(day).padStart(2, "0")}`,
+    );
+    tooltip.replaceChildren(
+      createElement("strong", "", dateLabel),
+      createElement("span", "", `That day: ${formatMoney(point.spent)}`),
       createElement(
         "span",
-        "category-value",
-        `${formatMoney(amount)} · ${Math.round(percentage)}%`,
+        "",
+        `Total so far: ${formatMoney(point.cumulative)}`,
       ),
     );
+    tooltip.style.left = `${Math.min(82, Math.max(18, (x / W) * 100))}%`;
+    tooltip.style.top = `${(y / H) * 100}%`;
+    if (firstContact) {
+      void svg.getBoundingClientRect(); // flush the instant move
+      movers.forEach((node) => (node.style.transition = ""));
+    }
+    wrap.classList.add("is-hovering");
+  }
 
-    const track = createElement("div", "category-bar-track");
-    const fill = createElement("div", "category-bar-fill");
-    fill.style.width = `${percentage}%`;
+  hitArea.addEventListener("pointermove", (event) => showDay(event.clientX));
+  hitArea.addEventListener("pointerdown", (event) => showDay(event.clientX));
+  hitArea.addEventListener("pointerleave", () =>
+    wrap.classList.remove("is-hovering"),
+  );
 
-    track.append(fill);
-    row.append(meta, track);
-    categoryChartEl.append(row);
+  categoryChartEl.append(wrap, buildCategoryLegend(sorted, total));
+}
+
+/* Budget: pie chart. The slices are kept between renders so they glide to
+   their new sizes instead of jumping. */
+let pieData = { totals: {}, total: 0 };
+
+function setPieActive(category) {
+  const chart = budgetCategoryChartEl;
+  if (!chart) return;
+
+  chart.classList.toggle("has-active", Boolean(category));
+  chart.querySelectorAll(".pie-slice, .legend-item").forEach((node) => {
+    node.classList.toggle("is-active", node.dataset.category === category);
   });
+
+  const label = chart.querySelector(".pie-readout-label");
+  const value = chart.querySelector(".pie-readout-value");
+  if (!label || !value) return;
+
+  if (category && pieData.totals[category]) {
+    const amount = pieData.totals[category];
+    label.textContent = category;
+    value.textContent = `${formatMoney(amount)} · ${Math.round((amount / pieData.total) * 100)}%`;
+  } else {
+    label.textContent = "Total spent";
+    value.textContent = formatMoney(pieData.total);
+  }
+}
+
+function buildPie() {
+  const wrapper = createElement("div", "pie-chart");
+  const svg = svgEl("svg", {
+    class: "pie-svg",
+    viewBox: "0 0 200 200",
+    role: "img",
+  });
+
+  CATEGORIES.forEach((category) => {
+    const slice = svgEl("circle", {
+      class: "pie-slice",
+      cx: 100,
+      cy: 100,
+      r: 50,
+      fill: "none",
+      stroke: CATEGORY_COLORS[category],
+      "stroke-width": 100,
+      pathLength: 100,
+      transform: "rotate(-90 100 100)",
+    });
+    slice.dataset.category = category;
+    slice.style.strokeDasharray = "0 100";
+    slice.style.strokeDashoffset = "0";
+    slice.addEventListener("pointerenter", () => setPieActive(category));
+    slice.addEventListener("pointerleave", () => setPieActive(null));
+    svg.append(slice);
+  });
+
+  wrapper.append(svg);
+  return wrapper;
+}
+
+function renderBudgetChart() {
+  if (!budgetCategoryChartEl) return;
+
+  const { totals, total, sorted } = getCategoryTotals();
+
+  if (!total) {
+    budgetCategoryChartEl.classList.remove("has-active");
+    budgetCategoryChartEl.replaceChildren(
+      createElement(
+        "div",
+        "empty-state compact-empty",
+        "No spending recorded for this month.",
+      ),
+    );
+    return;
+  }
+
+  pieData = { totals, total };
+
+  let pie = budgetCategoryChartEl.querySelector(".pie-chart");
+  const isNew = !pie;
+
+  if (isNew) {
+    budgetCategoryChartEl.replaceChildren();
+    pie = buildPie();
+    budgetCategoryChartEl.append(pie);
+  }
+
+  // Readout and legend are cheap, so they are rebuilt each time.
+  budgetCategoryChartEl
+    .querySelectorAll(".pie-readout, .pie-legend")
+    .forEach((node) => node.remove());
+
+  const readout = createElement("div", "pie-readout");
+  readout.append(
+    createElement("span", "pie-readout-label", "Total spent"),
+    createElement("strong", "pie-readout-value", formatMoney(total)),
+  );
+
+  const legend = buildCategoryLegend(sorted, total);
+  legend.querySelectorAll(".legend-item").forEach((item) => {
+    item.addEventListener("pointerenter", () =>
+      setPieActive(item.dataset.category),
+    );
+    item.addEventListener("pointerleave", () => setPieActive(null));
+  });
+
+  budgetCategoryChartEl.append(readout, legend);
+  budgetCategoryChartEl.classList.remove("has-active");
+
+  pie
+    .querySelector("svg")
+    .setAttribute(
+      "aria-label",
+      `Spending by category, ${formatMoney(total)} in total`,
+    );
+
+  const applySlices = () => {
+    let start = 0;
+
+    pie.querySelectorAll(".pie-slice").forEach((slice) => {
+      const amount = totals[slice.dataset.category] || 0;
+      const percent = (amount / total) * 100;
+
+      if (percent <= 0) {
+        slice.style.strokeDasharray = "0 100";
+        return;
+      }
+
+      // A hairline gap between slices, except when one slice is everything.
+      const gap = percent < 99.9 ? Math.min(0.5, percent / 2) : 0;
+      const length = percent - gap;
+
+      slice.style.strokeDasharray = `${length} ${100 - length}`;
+      slice.style.strokeDashoffset = String(-(start + gap / 2));
+      start += percent;
+    });
+  };
+
+  if (isNew) {
+    // Let the empty pie paint first so the slices animate open.
+    requestAnimationFrame(() => requestAnimationFrame(applySlices));
+  } else {
+    applySlices();
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -738,16 +1122,6 @@ function renderBudget() {
       budgetViewUsedEl.textContent = `${formatMoney(spent)} spent`;
     if (budgetViewPercentLabelEl)
       budgetViewPercentLabelEl.textContent = "No budget set";
-    if (budgetCategoryChartEl) {
-      budgetCategoryChartEl.replaceChildren();
-      budgetCategoryChartEl.append(
-        createElement(
-          "div",
-          "empty-state compact-empty",
-          "Set a budget to monitor your monthly spending.",
-        ),
-      );
-    }
     return;
   }
 
@@ -783,48 +1157,6 @@ function renderBudget() {
   }
   if (budgetViewPercentLabelEl)
     budgetViewPercentLabelEl.textContent = `${Math.round(percentage)}%`;
-  if (budgetCategoryChartEl) {
-    budgetCategoryChartEl.replaceChildren();
-    const totals = {};
-    getMonthExpenses().forEach((expense) => {
-      totals[expense.category] =
-        (totals[expense.category] || 0) + expense.amount;
-    });
-    const totalByCategory = Object.values(totals).reduce(
-      (sum, amount) => sum + amount,
-      0,
-    );
-    if (!totalByCategory) {
-      budgetCategoryChartEl.append(
-        createElement(
-          "div",
-          "empty-state compact-empty",
-          "No spending recorded for this month.",
-        ),
-      );
-    } else {
-      Object.entries(totals)
-        .sort((a, b) => b[1] - a[1])
-        .forEach(([category, amount]) => {
-          const row = createElement("div", "category-row");
-          const meta = createElement("div", "category-meta");
-          meta.append(
-            createElement("span", "category-name", category),
-            createElement(
-              "span",
-              "category-value",
-              `${formatMoney(amount)} · ${Math.round((amount / totalByCategory) * 100)}%`,
-            ),
-          );
-          const track = createElement("div", "category-bar-track");
-          const fill = createElement("div", "category-bar-fill");
-          fill.style.width = `${(amount / totalByCategory) * 100}%`;
-          track.append(fill);
-          row.append(meta, track);
-          budgetCategoryChartEl.append(row);
-        });
-    }
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -854,6 +1186,7 @@ function render() {
   renderStats();
   renderCategoryChart();
   renderBudget();
+  renderBudgetChart();
   renderExpenses();
   renderView();
 }
@@ -893,6 +1226,20 @@ function openExpenseModal(expense = null) {
 
   expenseModal.showModal();
   expenseTitleInput.focus();
+}
+
+function openTransactionDetails(expense) {
+  if (!expense) return;
+
+  activeDetailExpenseId = expense.id;
+  detailTitleEl.textContent = expense.title;
+  detailAmountEl.textContent = formatMoney(expense.amount);
+  detailCategoryEl.textContent = expense.category;
+  detailDateEl.textContent = formatDate(expense.date);
+  detailNotesEl.textContent = expense.notes || "No notes were added.";
+  detailIdEl.textContent = expense.id;
+
+  transactionDetailModal.showModal();
 }
 
 function openBudgetModal() {
@@ -962,7 +1309,7 @@ closeModalButtons.forEach((button) => {
 });
 
 // Close a dialog when its backdrop is clicked.
-[expenseModal, budgetModal].forEach((dialog) => {
+[expenseModal, budgetModal, transactionDetailModal].forEach((dialog) => {
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) dialog.close();
   });
@@ -971,35 +1318,63 @@ closeModalButtons.forEach((button) => {
 // Reset form after the expense dialog closes, including Escape.
 expenseModal.addEventListener("close", resetExpenseForm);
 
-// Handle Edit and Delete through event delegation.
-expenseTableBody.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
+// Open a transaction detail card when a transaction row is selected.
+function handleTransactionRowClick(event) {
+  const row = event.target.closest("tr[data-id]");
+  if (!row) return;
 
-  const { action, id } = button.dataset;
-  const expense = state.expenses.find((item) => item.id === String(id));
+  const expense = state.expenses.find((item) => item.id === row.dataset.id);
+  if (expense) openTransactionDetails(expense);
+}
 
-  if (!expense) {
-    showToast("Expense not found.");
-    return;
-  }
+expenseTableBody.addEventListener("click", handleTransactionRowClick);
+if (recentExpenseTableBody) {
+  recentExpenseTableBody.addEventListener("click", handleTransactionRowClick);
+}
 
-  if (action === "edit") {
-    openExpenseModal(expense);
-    return;
-  }
+function handleTransactionRowKeydown(event) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const row = event.target.closest("tr[data-id]");
+  if (!row) return;
+  event.preventDefault();
+  const expense = state.expenses.find((item) => item.id === row.dataset.id);
+  if (expense) openTransactionDetails(expense);
+}
 
-  if (action === "delete") {
-    const confirmed = window.confirm(`Delete "${expense.title}"?`);
-    if (!confirmed) return;
+expenseTableBody.addEventListener("keydown", handleTransactionRowKeydown);
+if (recentExpenseTableBody) {
+  recentExpenseTableBody.addEventListener(
+    "keydown",
+    handleTransactionRowKeydown,
+  );
+}
 
-    try {
-      deleteExpense(id);
-      render();
-      showToast("Expense deleted.");
-    } catch (error) {
-      showToast(error.message);
-    }
+// Actions are available from the transaction detail card.
+detailEditButton.addEventListener("click", () => {
+  const expense = state.expenses.find(
+    (item) => item.id === activeDetailExpenseId,
+  );
+  if (!expense) return;
+  transactionDetailModal.close();
+  openExpenseModal(expense);
+});
+
+detailDeleteButton.addEventListener("click", () => {
+  const expense = state.expenses.find(
+    (item) => item.id === activeDetailExpenseId,
+  );
+  if (!expense) return;
+
+  const confirmed = window.confirm(`Delete "${expense.title}"?`);
+  if (!confirmed) return;
+
+  try {
+    deleteExpense(expense.id);
+    transactionDetailModal.close();
+    render();
+    showToast("Expense deleted.");
+  } catch (error) {
+    showToast(error.message);
   }
 });
 

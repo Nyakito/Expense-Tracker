@@ -1215,3 +1215,415 @@ tbody td {
     text-align: center;
   }
 }
+
+/* Compact clickable transaction rows */
+.transaction-row {
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.transaction-row:hover {
+  background: var(--bg-hover);
+}
+
+.transaction-row:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: -2px;
+}
+
+.transaction-row .transaction-title {
+  display: inline-block;
+  font-weight: 700;
+}
+
+.transaction-detail-modal {
+  max-width: 520px;
+}
+
+.transaction-detail-card {
+  gap: 20px;
+  padding: 30px;
+}
+
+.detail-amount-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+}
+
+.detail-amount-block strong {
+  font-size: clamp(1.7rem, 5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-label {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.detail-item {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.detail-item strong,
+.detail-item p,
+.detail-item code {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.detail-item p {
+  font-weight: 450;
+  line-height: 1.6;
+}
+
+.detail-item code {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+.detail-item-wide {
+  grid-column: 1 / -1;
+}
+
+.detail-actions {
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.detail-actions .button-quiet {
+  color: var(--accent-red);
+}
+
+.detail-actions .button-quiet:hover {
+  background: var(--accent-red-soft);
+}
+
+@media (max-width: 520px) {
+  .transaction-detail-card {
+    padding: 22px;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-item-wide {
+    grid-column: auto;
+  }
+
+  .detail-actions {
+    flex-direction: column-reverse;
+  }
+
+  .detail-actions .button {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   Straight arrows
+   One shared SVG arrow (always pointing right) replaces the text glyphs,
+   so every arrow sits at the same angle and renders the same everywhere.
+   ========================================================================== */
+
+.arrow-icon {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.arrow-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.text-button .arrow-icon svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.text-button:hover .arrow-icon svg {
+  transform: translateX(3px);
+}
+
+/* ==========================================================================
+   Overview: spending line graph
+   ========================================================================== */
+
+.category-chart {
+  width: 100%;
+}
+
+.trend-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.trend-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.trend-grid {
+  stroke: var(--border-light);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.trend-baseline {
+  stroke-dasharray: none;
+}
+
+.trend-axis {
+  fill: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--accent-blue);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trendDraw 1.2s var(--ease-smooth) 0.1s forwards;
+}
+
+.trend-area {
+  opacity: 0;
+  animation: trendFade 0.9s var(--ease-smooth) 0.5s forwards;
+}
+
+.trend-dot {
+  fill: var(--bg-surface);
+  stroke: var(--accent-blue);
+  stroke-width: 2.5;
+  opacity: 0;
+  animation: trendFade 0.4s var(--ease-smooth) forwards;
+}
+
+.trend-guide {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.trend-cursor,
+.trend-focus {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.18s var(--ease-smooth),
+    opacity 0.2s var(--ease-smooth);
+}
+
+.trend-focus {
+  fill: var(--accent-blue);
+  stroke: var(--bg-surface);
+  stroke-width: 3;
+}
+
+.trend-wrap.is-hovering .trend-cursor,
+.trend-wrap.is-hovering .trend-focus {
+  opacity: 1;
+}
+
+.trend-tooltip {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  min-width: 160px;
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-floating);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px));
+  transition:
+    left 0.18s var(--ease-smooth),
+    top 0.18s var(--ease-smooth),
+    opacity 0.2s var(--ease-smooth);
+}
+
+.trend-tooltip strong {
+  font-size: 0.8rem;
+}
+
+.trend-tooltip span {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.trend-wrap.is-hovering .trend-tooltip {
+  opacity: 1;
+}
+
+@keyframes trendDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes trendFade {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   Budget: pie chart
+   ========================================================================== */
+
+.pie-chart {
+  width: min(220px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.14);
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.pie-chart:hover {
+  transform: scale(1.03);
+}
+
+.pie-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: pieIn 0.8s var(--ease-spring) both;
+}
+
+.pie-slice {
+  cursor: pointer;
+  transition:
+    stroke-dasharray 0.8s var(--ease-smooth),
+    stroke-dashoffset 0.8s var(--ease-smooth),
+    opacity 0.25s var(--ease-smooth);
+}
+
+.pie-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  text-align: center;
+}
+
+.pie-readout-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pie-readout-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-item {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  transition:
+    opacity 0.25s var(--ease-smooth),
+    background-color 0.25s var(--ease-smooth),
+    border-color 0.25s var(--ease-smooth),
+    transform 0.25s var(--ease-spring);
+}
+
+.legend-item.is-active {
+  background: var(--bg-surface);
+  border-color: var(--border-focus);
+  transform: translateY(-1px);
+}
+
+.category-chart.has-active .pie-slice:not(.is-active) {
+  opacity: 0.35;
+}
+
+.category-chart.has-active .legend-item:not(.is-active) {
+  opacity: 0.5;
+}
+
+@keyframes pieIn {
+  from {
+    opacity: 0;
+    transform: rotate(-40deg) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   Motion preferences
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .trend-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .trend-area,
+  .trend-dot {
+    animation: none;
+    opacity: 1;
+  }
+
+  .pie-svg {
+    animation: none;
+  }
+
+  .pie-slice,
+  .trend-cursor,
+  .trend-focus,
+  .trend-tooltip {
+    transition-duration: 0.01ms;
+  }
+}

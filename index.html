@@ -69,7 +69,19 @@
           <div class="summary-grid">
             <article class="summary-card summary-dark">
               <div class="card-topline">
-                <span>Total spent</span><span class="card-symbol">↗</span>
+                <span>Total spent</span
+                ><span class="card-symbol arrow-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                ></span>
               </div>
               <p class="summary-value" id="total-spent">KES 0.00</p>
               <p class="summary-foot">Total expenses for selected month</p>
@@ -95,7 +107,7 @@
               <div class="panel-heading">
                 <div>
                   <p class="eyebrow">WHERE IT GOES</p>
-                  <h2>Spending by category</h2>
+                  <h2>Spending trend</h2>
                 </div>
                 <span class="panel-kicker">THIS MONTH</span>
               </div>
@@ -124,7 +136,19 @@
                 ><span id="budget-percent">0%</span>
               </div>
               <button class="text-button" id="edit-budget-button">
-                Set monthly budget <span>→</span>
+                Set monthly budget
+                <span class="arrow-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                ></span>
               </button>
             </section>
           </div>
@@ -140,7 +164,19 @@
                 href="#transactions"
                 data-view="transactions"
               >
-                View all <span>→</span>
+                View all
+                <span class="arrow-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                ></span>
               </a>
             </div>
             <div class="table-wrap">
@@ -148,14 +184,13 @@
                 <thead>
                   <tr>
                     <th>TRANSACTION</th>
-                    <th>CATEGORY</th>
                     <th>DATE</th>
                     <th class="amount-cell">AMOUNT</th>
                   </tr>
                 </thead>
                 <tbody id="recent-expense-table-body">
                   <tr class="empty-row">
-                    <td colspan="4">No recent transactions.</td>
+                    <td colspan="3">No recent transactions.</td>
                   </tr>
                 </tbody>
               </table>
@@ -188,7 +223,19 @@
           <div class="summary-grid">
             <article class="summary-card summary-dark">
               <div class="card-topline">
-                <span>Total spent</span><span class="card-symbol">↗</span>
+                <span>Total spent</span
+                ><span class="card-symbol arrow-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                ></span>
               </div>
               <p class="summary-value" id="transactions-total">KES 0.00</p>
               <p class="summary-foot">For the selected month</p>
@@ -262,15 +309,13 @@
                 <thead>
                   <tr>
                     <th>TRANSACTION</th>
-                    <th>CATEGORY</th>
                     <th>DATE</th>
                     <th class="amount-cell">AMOUNT</th>
-                    <th><span class="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody id="expense-table-body">
                   <tr class="empty-row">
-                    <td colspan="5">No transactions yet.</td>
+                    <td colspan="3">No transactions yet.</td>
                   </tr>
                 </tbody>
               </table>
@@ -300,7 +345,19 @@
           <div class="summary-grid">
             <article class="summary-card summary-dark">
               <div class="card-topline">
-                <span>Remaining budget</span><span class="card-symbol">↗</span>
+                <span>Remaining budget</span
+                ><span class="card-symbol arrow-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                ></span>
               </div>
               <p class="summary-value" id="budget-view-remaining">KES 0.00</p>
               <p class="summary-foot">Available for the selected month</p>
@@ -314,7 +371,19 @@
             </article>
             <article class="summary-card">
               <div class="card-topline">
-                <span>Spent</span><span class="card-symbol">↘</span>
+                <span>Spent</span
+                ><span class="card-symbol arrow-icon"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" /></svg
+                ></span>
               </div>
               <p class="summary-value" id="budget-view-spent">KES 0.00</p>
               <p class="summary-foot" id="budget-view-percent">
@@ -464,6 +533,69 @@
           </button>
         </div>
       </form>
+    </dialog>
+
+    <dialog
+      class="modal transaction-detail-modal"
+      id="transaction-detail-modal"
+    >
+      <div class="modal-card transaction-detail-card">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">TRANSACTION RECORD</p>
+            <h2 id="detail-title">Transaction details</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            data-close-modal
+            aria-label="Close transaction details"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="detail-amount-block">
+          <span class="detail-label">AMOUNT</span>
+          <strong id="detail-amount">KES 0.00</strong>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">CATEGORY</span>
+            <strong id="detail-category">—</strong>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">DATE</span>
+            <strong id="detail-date">—</strong>
+          </div>
+          <div class="detail-item detail-item-wide">
+            <span class="detail-label">NOTES</span>
+            <p id="detail-notes">No notes were added.</p>
+          </div>
+          <div class="detail-item detail-item-wide">
+            <span class="detail-label">RECORD ID</span>
+            <code id="detail-id">—</code>
+          </div>
+        </div>
+
+        <div class="modal-actions detail-actions">
+          <button
+            type="button"
+            class="button button-quiet"
+            id="detail-delete-button"
+          >
+            Delete transaction
+          </button>
+          <button
+            type="button"
+            class="button button-primary"
+            id="detail-edit-button"
+          >
+            Edit transaction
+          </button>
+        </div>
+      </div>
     </dialog>
 
     <dialog class="modal" id="budget-modal">
