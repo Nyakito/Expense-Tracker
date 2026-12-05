@@ -11,7 +11,69 @@
     <link rel="stylesheet" href="src/css/style.css" />
   </head>
   <body>
-    <div class="app-shell">
+    <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <a class="brand auth-brand" href="#" aria-label="Ledger home">
+          <span class="brand-mark">L</span>
+          <span>ledger<span class="brand-period">.</span></span>
+        </a>
+        <p class="eyebrow">YOUR PERSONAL FINANCE WORKSPACE</p>
+        <h1 id="auth-title">Welcome back</h1>
+        <p class="auth-description" id="auth-description">
+          Sign in to securely view and manage your expenses.
+        </p>
+        <form id="auth-form" class="auth-form">
+          <div id="auth-name-field" class="auth-name-field hidden">
+            <label class="field-label" for="auth-name">Your name</label>
+            <input
+              class="form-input"
+              id="auth-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              maxlength="80"
+            />
+          </div>
+          <label class="field-label" for="auth-email">Email address</label>
+          <input
+            class="form-input"
+            id="auth-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          />
+          <label class="field-label" for="auth-password">Password</label>
+          <input
+            class="form-input"
+            id="auth-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="10"
+            maxlength="128"
+            required
+          />
+          <p class="auth-hint hidden" id="auth-password-hint">
+            Use at least 10 characters.
+          </p>
+          <p class="auth-error" id="auth-error" role="alert" aria-live="polite"></p>
+          <button class="button button-primary auth-submit" id="auth-submit" type="submit">
+            Sign in
+          </button>
+        </form>
+        <p class="auth-switch">
+          <span id="auth-switch-prompt">New to Ledger?</span>
+          <button type="button" class="text-button" id="auth-mode-toggle">
+            Create an account
+          </button>
+        </p>
+        <p class="auth-security">Your password is securely hashed and never stored in plain text.</p>
+      </div>
+    </section>
+
+    <div class="app-shell hidden" id="app-shell">
       <header class="topbar">
         <div class="topbar-left">
           <a class="brand" href="#" aria-label="Ledger home">
@@ -40,8 +102,20 @@
           >
             + Add expense
           </button>
-          <div class="profile" title="Your account — Personal workspace">
-            <div class="avatar">NN</div>
+          <div class="account-actions">
+            <button
+              type="button"
+              class="profile-trigger"
+              id="open-profile-button"
+              aria-haspopup="dialog"
+              aria-controls="profile-modal"
+            >
+              <span class="avatar" id="user-avatar" aria-hidden="true">L</span>
+              <span>Profile</span>
+            </button>
+            <button type="button" class="button button-quiet button-small" id="sign-out-button">
+              Sign out
+            </button>
           </div>
         </div>
       </header>
@@ -635,7 +709,103 @@
         </div>
       </form>
     </dialog>
+
+    <dialog class="modal profile-modal" id="profile-modal" aria-labelledby="profile-title">
+      <form id="profile-form" class="modal-card">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">ACCOUNT DETAILS</p>
+            <h2 id="profile-title">Your profile</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            data-close-modal
+            aria-label="Close profile"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="profile-identity">
+          <span class="avatar profile-avatar" id="profile-avatar" aria-hidden="true">L</span>
+          <div>
+            <strong id="profile-display-name">Your name</strong>
+            <span id="profile-display-email">your@email.com</span>
+          </div>
+        </div>
+
+        <label class="field-label" for="profile-name">Full name</label>
+        <input
+          class="form-input"
+          id="profile-name"
+          name="name"
+          type="text"
+          autocomplete="name"
+          maxlength="80"
+          required
+        />
+        <label class="field-label" for="profile-email">Email address</label>
+        <input
+          class="form-input"
+          id="profile-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          maxlength="254"
+          required
+        />
+
+        <div class="profile-password-heading">
+          <div>
+            <p class="eyebrow">PASSWORD</p>
+            <h3>Change password <span class="optional-label">OPTIONAL</span></h3>
+          </div>
+          <p>Leave the new password blank to keep your current password.</p>
+        </div>
+        <label class="field-label" for="profile-current-password">Current password</label>
+        <input
+          class="form-input"
+          id="profile-current-password"
+          name="currentPassword"
+          type="password"
+          autocomplete="current-password"
+          minlength="10"
+          maxlength="128"
+          required
+        />
+        <label class="field-label" for="profile-new-password">New password</label>
+        <input
+          class="form-input"
+          id="profile-new-password"
+          name="newPassword"
+          type="password"
+          autocomplete="new-password"
+          minlength="10"
+          maxlength="128"
+        />
+        <label class="field-label" for="profile-confirm-password">Confirm new password</label>
+        <input
+          class="form-input"
+          id="profile-confirm-password"
+          name="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          minlength="10"
+          maxlength="128"
+        />
+        <p class="auth-error" id="profile-error" role="alert" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button type="button" class="button button-quiet" data-close-modal>
+            Cancel
+          </button>
+          <button type="submit" class="button button-primary" id="save-profile-button">
+            Save profile
+          </button>
+        </div>
+      </form>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script type="module" src="src/js/main.js"></script>
+    <script type="module" src="src/js/js/main.js"></script>
   </body>
 </html>
